@@ -185,7 +185,7 @@ class TestUpload(LibraryTestCase):
 
     def test_rejects_non_pdf_extension(self):
         self.as_user(self.alice)
-        body = self.upload("notes.txt", b"hello", "text/plain").json()
+        body = self.upload("payload.exe", b"MZ\x90\x00hello", "application/octet-stream").json()
         self.assertFalse(body["success"])
         self.assertEqual(body["items"][0]["status"], "error")
         self.assertEqual(body["papers"], [])
@@ -194,7 +194,7 @@ class TestUpload(LibraryTestCase):
         self.as_user(self.alice)
         body = self.upload("fake.pdf", b"this is not a pdf at all").json()
         self.assertFalse(body["success"])
-        self.assertIn("not a valid PDF", body["items"][0]["error"])
+        self.assertIn("invalid pdf", body["items"][0]["error"].lower())
         self.assertEqual(self.client.get("/api/v1/stats").json()["personalPapers"], 0)
         self.assertEqual(list((papers_router.STORAGE_DIR / str(self.alice["id"])).glob("*")), [])
 

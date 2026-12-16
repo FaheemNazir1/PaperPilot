@@ -9,10 +9,12 @@ is installed and Gemini embeddings otherwise. Each backend has its own `id` (sto
 so switching backends re-indexes papers) and its own similarity thresholds, because cosine scores from
 different models are not comparable.
 """
+import functools
 import importlib.util
 import logging
 import os
 import threading
+import time
 from dataclasses import dataclass
 from typing import Any, List, Sequence
 
@@ -84,16 +86,43 @@ def _local() -> Any:
                 logger.error("sentence-transformers is not installed: %s", exc)
                 raise EmbeddingsUnavailable("Paper search is not enabled on this server.") from exc
             try:
-                _local_model = SentenceTransformer(LOCAL_MODEL_NAME)
+                t_init = time.perf_counter()
+                try:
+                    _local_model = SentenceTransformer(LOCAL_MODEL_NAME, local_files_only=True)
+                except OSError:
+                    _local_model = SentenceTransformer(LOCAL_MODEL_NAME)
+                try:
+                    from backend.services.diagnostics import record_init_time
+
+                    record_init_time("minilm", (time.perf_counter() - t_init) * 1000)
+                except Exception:
+                    pass
             except Exception as exc:  # noqa: BLE001
                 logger.error("Could not load embedding model: %s", exc)
                 raise EmbeddingsUnavailable("The paper-search model could not be loaded on this server.") from exc
         return _local_model
 
 
+def warmup() -> bool:
+    """Pre-loads the local MiniLM model when configured so first-turn retrieval is instant."""
+    if backend_name() != "local":
+        return False
+    try:
+        _local()
+        return True
+    except Exception:
+        return False
+
+
 def _embed_local(texts: Sequence[str]) -> np.ndarray:
     vectors = _local().encode(list(texts), batch_size=32, normalize_embeddings=True, show_progress_bar=False)
     return np.asarray(vectors, dtype=np.float32)
+
+
+@functools.lru_cache(maxsize=256)
+def _cached_local_query(text: str) -> bytes:
+    vec = _embed_local([text])[0]
+    return vec.tobytes()
 
 
 # --------------------------------------------------------------------------- gemini
@@ -141,4 +170,4 @@ def embed_query(text: str) -> np.ndarray:
     """L2-normalised float32 embedding of a question or topical phrase."""
     if backend_name() == "gemini":
         return _embed_gemini([text], "RETRIEVAL_QUERY")[0]
-    return _embed_local([text])[0]
+    return np.frombuffer(_cached_local_query(text), dtype=np.float32)

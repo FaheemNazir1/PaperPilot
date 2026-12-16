@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, FileText, Upload, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileText, Sparkles, Upload, X } from 'lucide-react';
 import { DropZone } from '../components/upload/DropZone';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
@@ -8,12 +8,12 @@ import { api, MAX_UPLOAD_MB } from '../lib/api';
 import { useLibrary } from '../contexts/LibraryContext';
 import { useToast } from '../context/ToastContext';
 import { formatBytes, formatDate, formatFileSize } from '../lib/utils';
-import { Paper } from '../types';
+import { FORMAT_META, getExtension, isSupportedUploadFile } from '../lib/documents';
+import { Paper, UploadResult } from '../types';
 
 interface SelectedFile {
   key: string;
   file: File;
-  /** Set when the server rejected this file; the file stays listed so it can be retried or removed. */
   error?: string;
 }
 
@@ -23,7 +23,6 @@ interface RejectedFile {
 }
 
 const MAX_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
-
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 export const UploadPage: React.FC = () => {
@@ -33,8 +32,10 @@ export const UploadPage: React.FC = () => {
 
   const [selected, setSelected] = useState<SelectedFile[]>([]);
   const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [duplicates, setDuplicates] = useState<UploadResult[]>([]);
   const [uploaded, setUploaded] = useState<Paper[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
   const [requestError, setRequestError] = useState<string | null>(null);
 
   const handleFilesSelected = (files: File[]) => {
@@ -44,9 +45,12 @@ export const UploadPage: React.FC = () => {
 
     for (const file of files) {
       const key = fileKey(file);
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-      if (!isPdf) problems.push({ name: file.name, reason: 'Only PDF files are supported.' });
-      else if (file.size === 0) problems.push({ name: file.name, reason: 'The file is empty.' });
+      if (!isSupportedUploadFile(file)) {
+        problems.push({
+          name: file.name,
+          reason: 'Unsupported format. Allowed: PDF, DOCX, DOC, TXT, MD, PPTX, XLSX, CSV.',
+        });
+      } else if (file.size === 0) problems.push({ name: file.name, reason: 'The file is empty.' });
       else if (file.size > MAX_BYTES)
         problems.push({ name: file.name, reason: `Larger than the ${MAX_UPLOAD_MB} MB limit (${formatFileSize(file.size)}).` });
       else if (!known.has(key)) {
@@ -67,30 +71,53 @@ export const UploadPage: React.FC = () => {
   const handleUpload = async () => {
     if (selected.length === 0 || isUploading) return;
     setIsUploading(true);
+    setProgressPct(25);
     setRequestError(null);
     setRejected([]);
+    setDuplicates([]);
 
     const batch = selected;
     try {
-      const { items, papers } = await api.uploadPapers(batch.map((s) => s.file));
+      setProgressPct(55);
+      const { items, papers } = await api.uploadPapers(batch.map((s) => s.file), true);
+      setProgressPct(90);
 
-      // The server reports one item per file, in the order they were sent.
       const failed: SelectedFile[] = [];
+      const dupItems: UploadResult[] = [];
       batch.forEach((entry, i) => {
         const item = items[i];
-        if (!item || item.status !== 'uploaded') {
-          failed.push({ ...entry, error: item?.error || 'This file was not uploaded.' });
+        if (!item) {
+          failed.push({ ...entry, error: 'This file was not uploaded.' });
+        } else if (item.status === 'duplicate') {
+          if (!item.paperId) {
+            failed.push({ ...entry, error: item.error || 'Duplicate record could not be accessed.' });
+          } else {
+            dupItems.push(item);
+          }
+        } else if (item.status !== 'uploaded' || !item.paperId) {
+          failed.push({ ...entry, error: item.error || 'This file was not uploaded.' });
         }
       });
 
-      const okCount = batch.length - failed.length;
-      // Refresh first so the sidebar/dashboard counts already include the new papers when the result appears.
-      if (okCount > 0) await refresh();
+      const okCount = papers.length;
+      if (okCount > 0 || dupItems.length > 0) await refresh();
       setSelected(failed);
-      setUploaded((prev) => [...prev, ...papers]);
+      setDuplicates(dupItems);
+      if (okCount > 0) {
+        setUploaded((prev) => [...papers, ...prev]);
+      }
+      setProgressPct(100);
 
       if (okCount > 0) {
-        showToast(okCount === 1 ? 'Paper uploaded' : `${okCount} papers uploaded`, 'success');
+        showToast(okCount === 1 ? 'Document uploaded' : `${okCount} documents uploaded`, 'success');
+      }
+      if (dupItems.length > 0) {
+        showToast(
+          dupItems.some((d) => d.recovered)
+            ? 'Restored missing file for existing document in your library'
+            : `${dupItems.length} duplicate document(s) already in your library`,
+          'info',
+        );
       }
       if (failed.length > 0) {
         showToast(`${failed.length} file${failed.length === 1 ? '' : 's'} could not be uploaded`, 'error');
@@ -99,27 +126,44 @@ export const UploadPage: React.FC = () => {
       setRequestError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
     } finally {
       setIsUploading(false);
+      setTimeout(() => setProgressPct(0), 500);
     }
   };
 
   const hasFailures = selected.some((s) => s.error);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-200">
+    <div className="max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Upload Research Papers</h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Add PDFs to your private library. Uploaded papers are stored as-is; analysis features are not available yet.
+        <h1 className="text-2xl sm:text-3xl font-semibold font-serif tracking-tight text-[#202735]">
+          Upload Documents
+        </h1>
+        <p className="text-sm text-[#737D8C] mt-1">
+          Upload PDF, Word (.docx/.doc), TXT, Markdown (.md), PowerPoint (.pptx), Excel (.xlsx), or CSV datasets. Duplicate files are detected automatically by SHA-256 content hash.
         </p>
       </div>
 
       <DropZone onFilesSelected={handleFilesSelected} maxSizeMb={MAX_UPLOAD_MB} disabled={isUploading} />
 
-      {/* Files the browser-side checks refused */}
+      {isUploading && (
+        <div className="rounded-xl border border-[#E3E7ED] bg-white p-4 shadow-soft space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#202735] font-medium">
+            <span>Uploading, validating format signatures &amp; extracting structure…</span>
+            <span className="font-mono">{progressPct}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#F5F6F8] overflow-hidden">
+            <div
+              className="h-full bg-[#B6D894] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {rejected.length > 0 && (
-        <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-1">
-          <div className="font-medium">Some files were not added</div>
-          <ul className="text-xs text-amber-200/90 space-y-0.5">
+        <div role="alert" className="rounded-xl border border-[#E7D4A6] bg-[#FBF4E4] p-4 text-sm text-[#7D5817] space-y-1">
+          <div className="font-semibold">Some files were not added</div>
+          <ul className="text-xs space-y-0.5">
             {rejected.map((r, i) => (
               <li key={`${r.name}-${i}`}>
                 <span className="font-medium">{r.name}</span> — {r.reason}
@@ -129,24 +173,67 @@ export const UploadPage: React.FC = () => {
         </div>
       )}
 
-      {/* Selected files */}
+      {duplicates.length > 0 && (
+        <div role="status" className="rounded-xl border border-[#B6D894] bg-[#EFFCE1] p-4 text-sm text-[#202735] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">Already in My Research Papers</div>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/papers')}>
+              Go to My Research Papers
+            </Button>
+          </div>
+          <ul className="text-xs text-[#35415A] space-y-2">
+            {duplicates.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-[#B6D894]/70 px-3 py-2">
+                <span className="min-w-0">
+                  <strong className="text-[#202735]">{d.paper?.title || d.title || d.name}</strong> — {d.error}
+                </span>
+                {d.paperId && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/papers?paper=${encodeURIComponent(d.paperId!)}`)}
+                    >
+                      Open Document
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      leftIcon={<Sparkles className="w-3.5 h-3.5" />}
+                      onClick={() => navigate(`/summarizer?paper=${encodeURIComponent(d.paperId!)}`)}
+                    >
+                      Summarize
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {selected.length > 0 && (
         <section aria-label="Selected files" className="space-y-3">
-          <h2 className="text-sm font-medium text-zinc-300">
-            {selected.length} file{selected.length === 1 ? '' : 's'} selected
+          <h2 className="text-sm font-semibold text-[#202735]">
+            {selected.length} file{selected.length === 1 ? '' : 's'} ready to upload
           </h2>
-          <ul className="divide-y divide-zinc-800/80 rounded-xl border border-zinc-800 bg-zinc-900/40">
+          <ul className="divide-y divide-[#E3E7ED] rounded-xl border border-[#E3E7ED] bg-white shadow-soft">
             {selected.map((s) => (
               <li key={s.key} className="flex items-start gap-3 px-4 py-3">
-                <FileText className="w-4 h-4 mt-0.5 text-zinc-500 shrink-0" aria-hidden="true" />
+                <FileText className="w-4 h-4 mt-0.5 text-[#35415A] shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm text-zinc-200 truncate" title={s.file.name}>
-                    {s.file.name}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-[#202735] truncate" title={s.file.name}>
+                      {s.file.name}
+                    </span>
+                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#F5F6F8] border border-[#E3E7ED] text-[#35415A]">
+                      {FORMAT_META[getExtension(s.file.name).slice(1)]?.label || 'DOC'}
+                    </span>
                   </div>
-                  <div className="text-xs text-zinc-500">{formatBytes(s.file.size)}</div>
+                  <div className="text-xs text-[#737D8C]">{formatBytes(s.file.size)}</div>
                   {s.error && (
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-rose-300">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-[#9B3B42]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{s.error}</span>
                     </div>
                   )}
@@ -156,7 +243,7 @@ export const UploadPage: React.FC = () => {
                   onClick={() => handleRemove(s.key)}
                   disabled={isUploading}
                   aria-label={`Remove ${s.file.name}`}
-                  className="p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none"
+                  className="p-1 rounded text-[#737D8C] hover:text-[#202735] hover:bg-[#F5F6F8] disabled:opacity-40"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -165,22 +252,16 @@ export const UploadPage: React.FC = () => {
           </ul>
 
           {requestError && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-[#ECC8CB] bg-[#FDF2F3] p-3 text-sm text-[#9B3B42]">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <div>
-                <div className="font-medium">Upload failed</div>
-                <div className="text-xs text-rose-200/90">{requestError}</div>
-                <div className="text-xs text-rose-200/70 mt-0.5">Your selection is kept — you can try again.</div>
+                <div className="font-semibold">Upload failed</div>
+                <div className="text-xs">{requestError}</div>
               </div>
             </div>
           )}
 
           <div className="flex items-center justify-end gap-3">
-            {isUploading && (
-              <span role="status" className="text-xs text-zinc-400">
-                Uploading {selected.length} file{selected.length === 1 ? '' : 's'}…
-              </span>
-            )}
             <Button
               variant="primary"
               size="md"
@@ -188,55 +269,56 @@ export const UploadPage: React.FC = () => {
               leftIcon={<Upload className="w-4 h-4" />}
               onClick={handleUpload}
             >
-              {isUploading ? 'Uploading' : requestError || hasFailures ? 'Retry upload' : `Upload ${selected.length === 1 ? 'paper' : `${selected.length} papers`}`}
+              {isUploading
+                ? 'Uploading…'
+                : requestError || hasFailures
+                  ? 'Retry upload'
+                  : `Upload ${selected.length === 1 ? 'paper' : `${selected.length} papers`}`}
             </Button>
           </div>
         </section>
       )}
 
-      {/* Success: only what actually happened — the file is stored, nothing more */}
       {uploaded.length > 0 && (
         <section aria-label="Upload results" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#202735]">Uploaded Papers</h2>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/papers')}>
+              Go to My Research Papers
+            </Button>
+          </div>
           {uploaded.map((paper) => (
-            <div key={paper.id} className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-emerald-300">
-                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                Paper uploaded successfully
+            <div key={paper.id} className="rounded-xl border border-[#B6D894] bg-white p-4 shadow-soft">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#265231]">
+                  <CheckCircle2 className="w-4 h-4 text-[#3E6B47]" />
+                  <span>{paper.originalFilename || paper.title}</span>
+                </div>
+                <Badge variant="success">Stored · {paper.pageCount ?? '—'} pages</Badge>
               </div>
-              <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                <div className="sm:col-span-2 min-w-0">
-                  <dt className="text-xs text-zinc-500">Filename</dt>
-                  <dd className="text-zinc-200 truncate" title={paper.originalFilename || paper.title}>
-                    {paper.originalFilename || paper.title}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">File size</dt>
-                  <dd className="text-zinc-200">{formatBytes(paper.sizeBytes)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">Uploaded</dt>
-                  <dd className="text-zinc-200">{paper.uploadedAt ? formatDate(paper.uploadedAt) : '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">Status</dt>
-                  <dd>
-                    <Badge variant="neutral">Uploaded — not yet analyzed</Badge>
-                  </dd>
-                </div>
-              </dl>
-              <div className="mt-4 flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => navigate(`/papers?paper=${encodeURIComponent(paper.id)}`)}>
-                  View Paper
+              <div className="mt-2 text-xs text-[#737D8C] flex flex-wrap gap-x-4 gap-y-1">
+                <span>Size: {formatBytes(paper.sizeBytes)}</span>
+                <span>Uploaded: {paper.uploadedAt ? formatDate(paper.uploadedAt) : '—'}</span>
+              </div>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/papers?paper=${encodeURIComponent(paper.id)}`)}
+                >
+                  Open PDF &amp; Details
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Sparkles className="w-3.5 h-3.5" />}
+                  onClick={() => navigate(`/summarizer?paper=${encodeURIComponent(paper.id)}`)}
+                >
+                  Generate Structured Summary
                 </Button>
               </div>
             </div>
           ))}
-          <div className="flex justify-end">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/papers')}>
-              Go to My Papers
-            </Button>
-          </div>
         </section>
       )}
     </div>

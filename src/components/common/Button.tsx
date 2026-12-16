@@ -25,20 +25,26 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const baseStyles = 'inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
+    const baseStyles =
+      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#35415A]/30 focus:ring-offset-1 focus:ring-offset-[#F5F6F8] disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.985] cursor-pointer';
 
     const variantStyles = {
-      primary: 'bg-accent-600 hover:bg-accent-500 text-white shadow-sm shadow-accent-950/40 border border-accent-500/40',
-      secondary: 'bg-zinc-800 hover:bg-zinc-700/80 text-zinc-100 border border-zinc-700/60 shadow-xs',
-      outline: 'bg-transparent hover:bg-zinc-800/60 text-zinc-300 border border-zinc-700/80 hover:text-white',
-      ghost: 'bg-transparent hover:bg-zinc-800/60 text-zinc-400 hover:text-zinc-100',
-      danger: 'bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50'
+      primary:
+        'bg-[#B6D894] hover:bg-[#A6CD80] active:bg-[#99C270] text-[#202735] font-semibold border border-[#9CC278] shadow-soft',
+      secondary:
+        'bg-white hover:bg-[#F5F6F8] text-[#35415A] border border-[#E3E7ED] hover:border-[#CBD2DC]',
+      outline:
+        'bg-white hover:bg-[#F5F6F8] text-[#202735] border border-[#E3E7ED] hover:border-[#35415A]/40',
+      ghost:
+        'bg-transparent hover:bg-[#E9ECF1] text-[#35415A] hover:text-[#202735]',
+      danger:
+        'bg-[#FDF2F3] hover:bg-[#FAE4E6] text-[#9B3B42] border border-[#ECC8CB]',
     };
 
     const sizeStyles = {
-      sm: 'text-xs px-2.5 py-1.5 gap-1.5 font-normal',
-      md: 'text-sm px-3.5 py-2 gap-2',
-      lg: 'text-sm px-5 py-2.5 gap-2.5 font-semibold'
+      sm: 'text-xs px-3 py-1.5 gap-1.5',
+      md: 'text-sm px-4 py-2 gap-2',
+      lg: 'text-sm px-5 py-2.5 gap-2.5 font-semibold',
     };
 
     return (
@@ -48,11 +54,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}
         {...props}
       >
-        {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin text-current" />
-        ) : (
-          leftIcon
-        )}
+        {isLoading ? <Loader2 className="w-4 h-4 animate-spin text-current" /> : leftIcon}
         <span>{children}</span>
         {!isLoading && rightIcon}
       </button>

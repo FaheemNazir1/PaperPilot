@@ -2,16 +2,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
-  FileText,
   Upload,
   BookOpen,
   GitCompare,
   Lightbulb,
   Bot,
   Settings,
-  ArrowRight,
   Sparkles,
-  X
+  FileText,
+  LayoutDashboard,
+  X,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -23,7 +23,7 @@ interface CommandPaletteProps {
 interface CommandItem {
   id: string;
   label: string;
-  category: 'Actions' | 'Navigation' | 'Research Tools';
+  category: 'Navigation' | 'Analysis' | 'Actions';
   path: string;
   icon: React.ElementType;
   shortcut?: string;
@@ -38,64 +38,73 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   const commands: CommandItem[] = [
     {
-      id: 'my-papers',
-      label: 'My Papers',
-      category: 'Navigation',
-      path: '/papers',
-      icon: Search,
-      description: 'Browse and search the papers you have uploaded'
-    },
-    {
-      id: 'upload-papers',
-      label: 'Upload papers',
-      category: 'Actions',
-      path: '/upload',
-      icon: Upload,
-      shortcut: 'U',
-      description: 'Add PDF papers to your library'
-    },
-    {
-      id: 'generate-review',
-      label: 'Literature Review (coming soon)',
-      category: 'Research Tools',
-      path: '/literature-review',
-      icon: BookOpen,
-      shortcut: 'R',
-      description: 'Ask questions about your papers'
-    },
-    {
-      id: 'compare-papers',
-      label: 'Compare Papers (coming soon)',
-      category: 'Research Tools',
-      path: '/compare',
-      icon: GitCompare,
-      shortcut: 'C',
-      description: 'Not available yet'
-    },
-    {
-      id: 'ask-assistant',
-      label: 'Research Mentor',
-      category: 'Research Tools',
-      path: '/assistant',
-      icon: Bot,
-      shortcut: 'A',
-      description: 'Not available yet'
-    },
-    {
-      id: 'view-gaps',
-      label: 'Research Gaps (coming soon)',
-      category: 'Research Tools',
-      path: '/research-gaps',
-      icon: Lightbulb,
-      description: 'Not available yet'
-    },
-    {
       id: 'nav-dashboard',
       label: 'Dashboard',
       category: 'Navigation',
       path: '/dashboard',
+      icon: LayoutDashboard,
+      description: 'Overview, recent activity, and quick research actions',
+    },
+    {
+      id: 'my-papers',
+      label: 'My Research Papers',
+      category: 'Navigation',
+      path: '/papers',
+      icon: FileText,
+      description: 'Browse, filter, open PDFs, and manage your library',
+    },
+    {
+      id: 'upload-papers',
+      label: 'Upload Papers',
+      category: 'Actions',
+      path: '/upload',
+      icon: Upload,
+      shortcut: 'U',
+      description: 'Upload multiple PDF documents with deduplication',
+    },
+    {
+      id: 'paper-summarizer',
+      label: 'Paper Summarizer',
+      category: 'Analysis',
+      path: '/summarizer',
       icon: Sparkles,
-      description: 'Your research workspace'
+      shortcut: 'S',
+      description: 'Generate 12-section structured paper summaries',
+    },
+    {
+      id: 'generate-review',
+      label: 'Literature Review Studio',
+      category: 'Analysis',
+      path: '/literature-review',
+      icon: BookOpen,
+      shortcut: 'R',
+      description: 'Synthesize General Literature Reviews or Comparative Analyses',
+    },
+    {
+      id: 'compare-papers',
+      label: 'Compare Papers (Studio)',
+      category: 'Analysis',
+      path: '/literature-review?mode=comparative',
+      icon: GitCompare,
+      shortcut: 'C',
+      description: 'Compare papers across 14 dimensions inside Literature Review Studio',
+    },
+    {
+      id: 'view-gaps',
+      label: 'Research Gaps (Studio)',
+      category: 'Analysis',
+      path: '/literature-review?mode=gaps',
+      icon: Lightbulb,
+      description: 'Review documented limitations and cross-paper research gaps in Studio',
+    },
+    {
+      id: 'ask-assistant',
+      label: 'Research Mentor',
+      category: 'Analysis',
+      path: '/assistant',
+      icon: Bot,
+      shortcut: 'A',
+      description: 'Ask grounded questions with page-level citations',
     },
     {
       id: 'settings',
@@ -103,29 +112,28 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       path: '/settings',
       icon: Settings,
-      shortcut: 'S',
-      description: 'Account and workspace preferences'
-    }
+      description: 'Account, upload limits, and workspace details',
+    },
   ];
 
-  const filteredCommands = commands.filter((c) =>
-    c.label.toLowerCase().includes(query.toLowerCase()) ||
-    c.description.toLowerCase().includes(query.toLowerCase()) ||
-    c.category.toLowerCase().includes(query.toLowerCase())
+  const filteredCommands = commands.filter(
+    (c) =>
+      c.label.toLowerCase().includes(query.toLowerCase()) ||
+      c.description.toLowerCase().includes(query.toLowerCase()) ||
+      c.category.toLowerCase().includes(query.toLowerCase()),
   );
 
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
-
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -143,7 +151,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, filteredCommands, selectedIndex, navigate, onClose]);
@@ -152,17 +159,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-[#202735]/45 backdrop-blur-xs pp-fade-in" onClick={onClose} />
 
-      {/* Palette Container */}
-      <div className="relative w-full max-w-xl bg-zinc-900 border border-zinc-750 rounded-xl shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-150 flex flex-col">
-        {/* Search input */}
-        <div className="flex items-center px-4 py-3 border-b border-zinc-800">
-          <Search className="w-4 h-4 text-zinc-400 mr-3 shrink-0" />
+      <div className="relative w-full max-w-xl bg-white border border-[#E3E7ED] rounded-xl shadow-elevated overflow-hidden z-10 pp-modal-in flex flex-col">
+        <div className="flex items-center px-4 py-3 border-b border-[#E3E7ED] bg-[#F5F6F8]/70">
+          <Search className="w-4 h-4 text-[#737D8C] mr-3 shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -171,94 +172,85 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Jump to a page…"
-            className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none font-sans"
+            placeholder="Jump to a page or research tool…"
+            className="w-full bg-transparent text-sm text-[#202735] placeholder-[#737D8C] focus:outline-none"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
-              className="text-zinc-500 hover:text-zinc-300 p-1"
+              className="text-[#737D8C] hover:text-[#202735] p-1"
+              aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <kbd className="hidden sm:inline-block ml-2 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-zinc-800 border border-zinc-700 rounded">
+          <kbd className="hidden sm:inline-block ml-2 px-1.5 py-0.5 text-[10px] font-mono text-[#737D8C] bg-white border border-[#E3E7ED] rounded">
             ESC
           </kbd>
         </div>
 
-        {/* Command list */}
-        <div className="max-h-80 overflow-y-auto custom-scrollbar p-2">
+        <div className="max-h-80 overflow-y-auto p-2">
           {filteredCommands.length === 0 ? (
-            <div className="p-6 text-center text-xs text-zinc-500">
-              No matching pages.
-            </div>
+            <div className="p-6 text-center text-xs text-[#737D8C]">No matching pages.</div>
           ) : (
             <div className="space-y-1">
               {filteredCommands.map((command, idx) => {
                 const Icon = command.icon;
                 const isSelected = idx === selectedIndex;
                 return (
-                  <div
+                  <button
                     key={command.id}
+                    type="button"
                     onClick={() => {
                       navigate(command.path);
                       onClose();
                     }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-colors text-xs',
-                      isSelected
-                        ? 'bg-zinc-800 text-zinc-100'
-                        : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
+                      'w-full text-left flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-xs',
+                      isSelected ? 'bg-[#F5F6F8] text-[#202735]' : 'text-[#35415A] hover:bg-[#F5F6F8]/70',
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={cn(
-                          'w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors',
+                          'w-7 h-7 rounded-md flex items-center justify-center shrink-0 border',
                           isSelected
-                            ? 'bg-zinc-700 text-accent-300'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#E0F8C7] border-[#B6D894] text-[#202735]'
+                            : 'bg-white border-[#E3E7ED] text-[#737D8C]',
                         )}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-medium text-zinc-200 truncate">
-                          {command.label}
-                        </div>
-                        <div className="text-[11px] text-zinc-500 truncate">
-                          {command.description}
-                        </div>
+                        <div className="font-medium text-[#202735] truncate">{command.label}</div>
+                        <div className="text-[11px] text-[#737D8C] truncate">{command.description}</div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[10px] text-zinc-500 uppercase font-mono">
-                        {command.category}
-                      </span>
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      <span className="text-[10px] text-[#737D8C] uppercase font-mono">{command.category}</span>
                       {command.shortcut && (
-                        <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-zinc-850 rounded border border-zinc-750">
+                        <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-[#35415A] bg-white rounded border border-[#E3E7ED]">
                           {command.shortcut}
                         </kbd>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* Footer shortcuts helper */}
-        <div className="px-4 py-2 bg-zinc-950/60 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+        <div className="px-4 py-2 bg-[#F5F6F8] border-t border-[#E3E7ED] flex items-center justify-between text-[11px] text-[#737D8C] font-mono">
           <div className="flex items-center gap-3">
             <span>↑↓ Navigate</span>
-            <span>↵ Select</span>
+            <span>↵ Open</span>
             <span>ESC Close</span>
           </div>
-          <span>PaperPilot AI Assistant</span>
+          <span>PaperPilot Workspace</span>
         </div>
       </div>
     </div>

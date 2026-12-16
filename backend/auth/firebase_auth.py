@@ -26,7 +26,7 @@ def _resolve_project_id() -> str:
     env_local = Path(__file__).resolve().parent.parent.parent / ".env.local"
     if env_local.exists():
         content = env_local.read_text(encoding="utf-8")
-        match = re.search(r"VITE_FIREBASE_PROJECT_ID\s*=\s*[\"']?([a-zA-Z0-9_\-]+)[\"']?", content)
+        match = re.search(r"^\s*VITE_FIREBASE_PROJECT_ID[ \t]*=[ \t]*[\"']?([a-zA-Z0-9_\-]+)[\"']?", content, re.MULTILINE)
         if match:
             return match.group(1).strip()
 
@@ -166,11 +166,10 @@ async def get_optional_current_user(
     """
     Optional authentication dependency for endpoints that support both
     authenticated user-specific views and unauthenticated demo views.
+    If an Authorization Bearer header IS supplied, it must be valid (invalid/expired
+    tokens raise 401 so clients know to refresh instead of silently receiving empty data).
     """
     if not auth_header or not auth_header.credentials:
         return None
 
-    try:
-        return await get_current_user(auth_header)
-    except HTTPException:
-        return None
+    return await get_current_user(auth_header)

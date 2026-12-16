@@ -14,19 +14,18 @@ const ZOOM_STEP = 0.25;
 interface PdfViewerProps {
   paperId: string;
   filename: string;
+  initialPage?: number;
 }
 
-/** Renders the user's original uploaded PDF (fetched with their Firebase token) page by page. */
-export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
+export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename, initialPage = 1 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [doc, setDoc] = useState<pdfjs.PDFDocumentProxy | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage > 0 ? initialPage : 1);
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch and parse the PDF once per paper.
   useEffect(() => {
     let cancelled = false;
     let loadingTask: pdfjs.PDFDocumentLoadingTask | null = null;
@@ -34,7 +33,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
     setError(null);
     setDoc(null);
     setBlob(null);
-    setPage(1);
+    setPage(initialPage > 0 ? initialPage : 1);
     (async () => {
       try {
         const data = await api.getPaperPdf(paperId);
@@ -43,6 +42,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
         if (cancelled) return;
         setBlob(data);
         setDoc(pdf);
+        setPage(Math.min(Math.max(1, initialPage || 1), pdf.numPages));
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not open this PDF.');
       } finally {
@@ -53,9 +53,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
       cancelled = true;
       if (loadingTask) void loadingTask.destroy();
     };
-  }, [paperId]);
+  }, [paperId, initialPage]);
 
-  // Draw the current page whenever the page, zoom or document changes.
   useEffect(() => {
     if (!doc || !canvasRef.current) return;
     let cancelled = false;
@@ -97,16 +96,16 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-400" role="status">
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Loading PDF…
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#737D8C]" role="status">
+        <Loader2 className="w-4 h-4 animate-spin text-[#35415A]" /> Loading PDF…
       </div>
     );
   }
 
   if (error || !doc) {
     return (
-      <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-800/50 bg-rose-950/30 p-3 text-sm text-rose-300">
-        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+      <div role="alert" className="flex items-start gap-2 rounded-xl border border-[#ECC8CB] bg-[#FDF2F3] p-3 text-sm text-[#9B3B42]">
+        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
         <p>{error || 'Could not open this PDF.'}</p>
       </div>
     );
@@ -117,30 +116,30 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ paperId, filename }) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} aria-label="Previous page">
-            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            <ChevronLeft className="w-4 h-4" />
           </Button>
-          <span className="text-xs text-zinc-300 tabular-nums min-w-[5.5rem] text-center">
+          <span className="text-xs text-[#202735] font-mono tabular-nums min-w-[6rem] text-center">
             Page {page} of {doc.numPages}
           </span>
           <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.min(doc.numPages, p + 1))} disabled={page >= doc.numPages} aria-label="Next page">
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
         <div className="flex items-center gap-1.5">
           <Button size="sm" variant="outline" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out">
-            <ZoomOut className="w-4 h-4" aria-hidden="true" />
+            <ZoomOut className="w-4 h-4" />
           </Button>
-          <span className="text-xs text-zinc-300 tabular-nums w-10 text-center">{Math.round(zoom * 100)}%</span>
+          <span className="text-xs text-[#202735] font-mono tabular-nums w-12 text-center">{Math.round(zoom * 100)}%</span>
           <Button size="sm" variant="outline" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in">
-            <ZoomIn className="w-4 h-4" aria-hidden="true" />
+            <ZoomIn className="w-4 h-4" />
           </Button>
-          <Button size="sm" variant="outline" onClick={download} leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />}>
+          <Button size="sm" variant="outline" onClick={download} leftIcon={<Download className="w-3.5 h-3.5" />}>
             Download
           </Button>
         </div>
       </div>
-      <div className="overflow-auto max-h-[60vh] rounded-lg border border-zinc-800 bg-zinc-950 p-2">
-        <canvas ref={canvasRef} className="mx-auto bg-white" aria-label={`Page ${page} of the uploaded PDF`} />
+      <div className="overflow-auto max-h-[62vh] rounded-xl border border-[#E3E7ED] bg-[#F5F6F8] p-3">
+        <canvas ref={canvasRef} className="mx-auto bg-white shadow-soft" aria-label={`Page ${page} of the uploaded PDF`} />
       </div>
     </div>
   );

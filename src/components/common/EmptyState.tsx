@@ -19,15 +19,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLabel,
   onAction,
   secondaryActionLabel,
-  onSecondaryAction
+  onSecondaryAction,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-zinc-900/40 rounded-xl border border-zinc-800/80 max-w-lg mx-auto my-6">
-      <div className="w-12 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center text-zinc-400 mb-3 shadow-xs">
-        <Icon className="w-6 h-6 text-accent-400" />
+    <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-white rounded-lg border border-[#E3E7ED] shadow-soft max-w-lg mx-auto my-6">
+      <div className="w-11 h-11 rounded-lg bg-[#E0F8C7] border border-[#B6D894] flex items-center justify-center text-[#202735] mb-3.5">
+        <Icon className="w-5 h-5" />
       </div>
-      <h4 className="text-sm font-semibold text-zinc-100 mb-1">{title}</h4>
-      <p className="text-xs text-zinc-400 max-w-sm mb-5 leading-relaxed">{description}</p>
+      <h4 className="text-base font-semibold text-[#202735] mb-1.5">{title}</h4>
+      <p className="text-sm text-[#737D8C] max-w-sm mb-5 leading-relaxed">{description}</p>
       <div className="flex flex-wrap items-center justify-center gap-2.5">
         {actionLabel && onAction && (
           <Button variant="primary" size="sm" onClick={onAction}>

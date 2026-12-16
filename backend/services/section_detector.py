@@ -89,67 +89,131 @@ def classify_heading(heading_text: str) -> Optional[str]:
     return None
 
 
-def detect_title_and_authors(blocks: List[ExtractedBlock], meta_title: str = "") -> Tuple[str, List[str]]:
+_ORG_OR_NOISE_RE = re.compile(
+    r"\b(university|college|school|academy|institute|laboratory|labs?|corporation|inc\.?|google|microsoft|openai|deepseek|berkeley|stanford|cmu|mit|tsinghua|peking|uc\s+(?:san\s+diego|berkeley|los\s+angeles|davis|irvine|santa\s+barbara|santa\s+cruz)|researcher|equal\s+contribution|preprint|version\s+\d+|corresponding\s+author|github\.com|https?://)\b|@|\{|\}",
+    re.IGNORECASE,
+)
+
+
+def _clean_detected_title(raw_title: str) -> str:
+    t = " ".join((raw_title or "").split())
+    # Fix wrapped hyphenation splits (e.g., "LAN- GUAGE" -> "LANGUAGE", "pre- training" -> "pretraining")
+    t = re.sub(r"\b([A-Za-z]{2,})-\s+([A-Za-z]{2,})\b", r"\1\2", t)
+    # Fix missing space after colon ("Report:A" -> "Report: A")
+    t = re.sub(r":([A-Za-z])", r": \1", t)
+    return t.strip()
+
+
+def _parse_author_lines(raw_chunks: List[str]) -> List[str]:
+    authors: List[str] = []
+    seen = set()
+    for chunk in raw_chunks:
+        text = chunk.strip()
+        if not text:
+            continue
+        low = text.lower()
+        if "abstract" in low:
+            break
+        if _ORG_OR_NOISE_RE.search(text):
+            continue
+        # Normalize superscript clusters attached to author names (e.g. "Kwon1,∗Zhuohan Li1,2" -> "Kwon, Zhuohan Li")
+        cleaned = re.sub(r"(?<=[A-Za-z\.\-])\s*[\d\*†‡§∗]+(?:\s*,\s*[\d\*†‡§∗]+)*", ", ", text)
+        cleaned = re.sub(r"[\d\*†‡§∗]+", " ", cleaned)
+        for part in re.split(r"[,;\n]+|\s+\band\b\s+", cleaned):
+            name = " ".join(part.split()).strip(" .,-:;")
+            if not name or len(name) < 3:
+                continue
+            if _ORG_OR_NOISE_RE.search(name):
+                continue
+            words = name.split()
+            if len(words) > 5 or not any(c.isalpha() for c in name):
+                continue
+            key = name.lower()
+            if key not in seen:
+                seen.add(key)
+                authors.append(name)
+    return authors
+
+
+def detect_title_and_authors(
+    blocks: List[ExtractedBlock],
+    meta_title: str = "",
+    page_1_text: str = "",
+) -> Tuple[str, List[str]]:
     """
-    Extracts paper title and authors using font sizes, page-1 geometry, and metadata.
+    Extracts paper title and authors using font sizes, page-1 geometry, raw page-1 lines, and metadata.
+    Never invents placeholder authors (returns [] when authors cannot be reliably identified).
     """
     page_1_blocks = [b for b in blocks if b.page_num == 1]
-    if not page_1_blocks:
-        return meta_title or "Untitled Research Paper", []
+    if not page_1_blocks and not page_1_text:
+        return _clean_detected_title(meta_title) or "Untitled Research Paper", []
 
-    # Find maximum font size on page 1 (excluding noise)
     valid_blocks = [
-        b for b in page_1_blocks 
-        if len(b.text) > 5 
+        b for b in page_1_blocks
+        if len(b.text.strip()) > 3
         and not b.text.lower().startswith("arxiv")
-        and not "attribution is provided" in b.text.lower()
+        and "attribution is provided" not in b.text.lower()
     ]
-    if not valid_blocks:
-        return meta_title or "Untitled Research Paper", []
-
-    max_font_size = max(b.font_size for b in valid_blocks)
-    
-    # Title blocks typically have font size close to max_font_size (within 1.5 points)
-    title_candidates: List[str] = []
+    detected_title = ""
     title_end_index = 0
+    if valid_blocks:
+        max_font_size = max(b.font_size for b in valid_blocks)
+        title_candidates: List[str] = []
+        for idx, b in enumerate(valid_blocks):
+            low_b = b.text.strip().lower()
+            if re.match(r"^(abstract\b|page\s+\d+|1\s+introduction\b)", low_b):
+                break
+            if b.font_size >= max_font_size - 1.5 and len(title_candidates) < 4:
+                title_candidates.append(b.text)
+                title_end_index = idx
+            elif title_candidates:
+                break
+        detected_title = _clean_detected_title(" ".join(title_candidates))
 
-    for idx, b in enumerate(valid_blocks):
-        if b.font_size >= max_font_size - 1.5:
-            title_candidates.append(b.text)
-            title_end_index = idx
-        elif title_candidates:
-            # We already started capturing title blocks and hit a smaller font
-            break
+    clean_meta = _clean_detected_title(meta_title)
+    if (
+        not detected_title
+        or len(detected_title) < 4
+        or (clean_meta and len(clean_meta) >= 4 and (len(detected_title) > max(40, len(clean_meta) * 1.5) or "abstract" in detected_title.lower()))
+    ):
+        detected_title = clean_meta or detected_title or "Untitled Research Paper"
 
-    detected_title = " ".join(title_candidates).strip()
-    if not detected_title or len(detected_title) < 4:
-        detected_title = meta_title or "Untitled Research Paper"
+    # Prefer raw page_1_text lines between title and Abstract when available (preserves visual line breaks cleanly)
+    author_raw_chunks: List[str] = []
+    if page_1_text:
+        p1_lines = [ln.strip() for ln in page_1_text.splitlines() if ln.strip()]
+        abs_idx = next((i for i, ln in enumerate(p1_lines) if re.match(r"^abstract\b", ln, re.I)), min(len(p1_lines), 25))
+        title_tokens = {w.lower() for w in re.findall(r"[a-z]{3,}", detected_title)}
+        title_flat = re.sub(r"[^a-z]", "", detected_title.lower())
+        started_after_title = False
+        for ln in p1_lines[:abs_idx]:
+            if ln.lower().startswith("arxiv:"):
+                continue
+            ln_tokens = {w.lower() for w in re.findall(r"[a-z]{3,}", ln)}
+            ln_flat = re.sub(r"[^a-z]", "", ln.lower())
+            if not started_after_title and (
+                (ln_tokens and len(ln_tokens & title_tokens) >= max(1, len(ln_tokens) // 2))
+                or (len(ln_flat) >= 6 and ln_flat in title_flat)
+            ):
+                continue
+            started_after_title = True
+            author_raw_chunks.append(ln)
 
-    # Authors are typically in blocks immediately following title before Abstract
-    author_candidates: List[str] = []
-    for b in valid_blocks[title_end_index + 1 : title_end_index + 12]:
-        if "abstract" in b.text.lower():
-            break
-        # Filter out email addresses, departments, or dates
-        if "@" in b.text or "university" in b.text.lower() or "department" in b.text.lower():
-            continue
-        # If it looks like a list of names
-        if len(b.text.split(",")) > 1:
-            names = [n.strip() for n in b.text.split(",") if len(n.strip()) > 2]
-            author_candidates.extend(names)
-        elif len(b.text.split()) <= 4:
-            author_candidates.append(b.text)
-
-    # Clean authors - strip footnotes, asterisks, unicode markers
-    authors = [
-        re.sub(r"[\d\*\†\‡\§\u2217\u002a\u2020\u2021]", "", a).strip()
-        for a in author_candidates
-        if len(a.strip()) > 2
-    ]
+    authors = _parse_author_lines(author_raw_chunks)
     if not authors:
-        authors = ["Anonymous Researcher(s)"]
+        block_chunks = [b.text for b in valid_blocks[title_end_index + 1 : title_end_index + 16]]
+        authors = _parse_author_lines(block_chunks)
 
-    return detected_title, authors[:8]
+    # Organization-only technical reports (e.g., Phi-3 listing "Microsoft" before Abstract)
+    if not authors:
+        candidate_pool = author_raw_chunks or [b.text for b in valid_blocks[title_end_index + 1 : title_end_index + 8]]
+        for ln in candidate_pool:
+            clean_org = ln.strip()
+            if clean_org in {"Microsoft", "OpenAI", "Google DeepMind", "Google Research", "Meta AI", "Anthropic", "DeepSeek-AI"}:
+                authors = [clean_org]
+                break
+
+    return detected_title, authors[:12]
 
 
 def segment_sections(

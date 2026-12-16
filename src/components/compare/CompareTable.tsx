@@ -54,11 +54,11 @@ export const CompareTable: React.FC<CompareTableProps> = ({
   return (
     <div className="space-y-4">
       {/* Paper Multiselector Bar */}
-      <Card className="p-4 bg-zinc-900/60 border border-zinc-800 shadow-xs">
+      <Card className="p-4 bg-white border border-[#E3E7ED] shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-accent-400" />
-            <span className="text-xs font-semibold text-zinc-200">
+            <Filter className="w-4 h-4 text-[#35415A]" />
+            <span className="text-xs font-semibold text-[#202735]">
               Active Papers in Comparison Matrix ({selectedPaperIds.length} of {allPapers.length})
             </span>
           </div>
@@ -66,14 +66,14 @@ export const CompareTable: React.FC<CompareTableProps> = ({
           <div className="flex items-center gap-2 text-xs">
             <button
               onClick={onSelectAll}
-              className="text-accent-400 hover:text-accent-300 font-medium transition-colors"
+              className="text-[#35415A] hover:text-[#202735] font-medium transition-colors cursor-pointer"
             >
               Select All
             </button>
-            <span className="text-zinc-600">•</span>
+            <span className="text-[#CBD2DC]">•</span>
             <button
               onClick={onClearAll}
-              className="text-zinc-400 hover:text-zinc-200 transition-colors"
+              className="text-[#737D8C] hover:text-[#202735] transition-colors cursor-pointer"
             >
               Reset
             </button>
@@ -88,15 +88,15 @@ export const CompareTable: React.FC<CompareTableProps> = ({
               <button
                 key={paper.id}
                 onClick={() => onTogglePaper(paper.id)}
-                className={`text-xs px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 ${
+                className={`text-xs px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
                   isSelected
-                    ? 'bg-zinc-800 text-zinc-100 border border-zinc-700 font-medium shadow-xs'
-                    : 'bg-zinc-950/60 text-zinc-400 border border-zinc-850 hover:border-zinc-750 hover:text-zinc-300'
+                    ? 'bg-[#E0F8C7] text-[#202735] border border-[#B6D894] font-medium'
+                    : 'bg-[#F5F6F8] text-[#737D8C] border border-[#E3E7ED] hover:border-[#35415A]/40 hover:text-[#202735]'
                 }`}
               >
                 <div
                   className={`w-2 h-2 rounded-full ${
-                    isSelected ? 'bg-accent-400' : 'bg-zinc-600'
+                    isSelected ? 'bg-[#202735]' : 'bg-[#CBD2DC]'
                   }`}
                 />
                 <span className="truncate max-w-[200px] sm:max-w-[240px] text-left">
@@ -113,10 +113,10 @@ export const CompareTable: React.FC<CompareTableProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setHighlightDiff(!highlightDiff)}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 ${
+            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer ${
               highlightDiff
-                ? 'bg-accent-600/15 text-accent-300 border-accent-500/40 font-medium'
-                : 'bg-zinc-900/60 text-zinc-400 border-zinc-800 hover:text-zinc-200'
+                ? 'bg-[#E0F8C7] text-[#202735] border-[#B6D894] font-medium'
+                : 'bg-white text-[#737D8C] border-[#E3E7ED] hover:text-[#202735]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -146,12 +146,12 @@ export const CompareTable: React.FC<CompareTableProps> = ({
           onAction={onSelectAll}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800/90 bg-zinc-950/70 shadow-lg">
+        <div className="overflow-x-auto rounded-xl border border-[#E3E7ED] bg-white shadow-soft">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-zinc-900/90 border-b border-zinc-800 text-zinc-400 uppercase font-mono text-[11px] tracking-wider">
-                <th className="p-3.5 font-semibold min-w-[240px] sticky left-0 bg-zinc-900/95 z-10 border-r border-zinc-800">
-                  Paper & Citation
+              <tr className="bg-[#202735] border-b border-[#35415A] text-white uppercase font-mono text-[11px] tracking-wider">
+                <th className="p-3.5 font-semibold min-w-[240px] sticky left-0 bg-[#202735] z-10 border-r border-[#35415A]">
+                  Paper &amp; Citation
                 </th>
                 <th className="p-3.5 font-semibold min-w-[200px]">Method</th>
                 <th className="p-3.5 font-semibold min-w-[180px]">Dataset</th>
@@ -161,25 +161,25 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                 <th className="p-3.5 font-semibold min-w-[140px]">Reported Metric</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+            <tbody className="divide-y divide-[#E3E7ED] text-[#202735]">
               {data.map((row) => (
                 <tr
                   key={row.paperId}
-                  className="hover:bg-zinc-900/40 transition-colors group"
+                  className="hover:bg-[#F5F6F8]/80 transition-colors group"
                 >
                   {/* Paper Title & Authors */}
-                  <td className="p-3.5 sticky left-0 bg-zinc-950/95 group-hover:bg-zinc-900/90 z-10 border-r border-zinc-800">
-                    <div className="font-semibold text-zinc-100 leading-snug line-clamp-2">
+                  <td className="p-3.5 sticky left-0 bg-white group-hover:bg-[#F5F6F8] z-10 border-r border-[#E3E7ED]">
+                    <div className="font-semibold text-[#202735] leading-snug line-clamp-2">
                       {row.paperTitle}
                     </div>
-                    <div className="text-[11px] text-zinc-400 mt-1">
+                    <div className="text-[11px] text-[#737D8C] mt-1">
                       {row.authors} • <span className="font-mono">{row.year}</span>
                     </div>
                   </td>
 
                   {/* Method */}
-                  <td className={`p-3.5 leading-relaxed ${highlightDiff ? 'bg-accent-600/10 text-accent-200' : ''}`}>
-                    <span className="font-medium text-zinc-200 block">{row.method}</span>
+                  <td className={`p-3.5 leading-relaxed ${highlightDiff ? 'bg-[#EFFCE1] text-[#202735]' : ''}`}>
+                    <span className="font-medium text-[#202735] block">{row.method}</span>
                   </td>
 
                   {/* Dataset */}
@@ -190,19 +190,19 @@ export const CompareTable: React.FC<CompareTableProps> = ({
                   </td>
 
                   {/* Model */}
-                  <td className="p-3.5 font-mono text-[11px] text-zinc-300">
+                  <td className="p-3.5 font-mono text-[11px] text-[#35415A]">
                     {row.model}
                   </td>
 
                   {/* Main Finding */}
-                  <td className="p-3.5 leading-relaxed text-zinc-300">
+                  <td className="p-3.5 leading-relaxed text-[#202735]">
                     {row.mainFinding}
                   </td>
 
                   {/* Limitations */}
-                  <td className="p-3.5 leading-relaxed text-zinc-400">
+                  <td className="p-3.5 leading-relaxed text-[#737D8C]">
                     <div className="flex items-start gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-400/80 shrink-0 mt-0.5" />
+                      <AlertCircle className="w-3.5 h-3.5 text-[#9C7228] shrink-0 mt-0.5" />
                       <span>{row.limitations}</span>
                     </div>
                   </td>

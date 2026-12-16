@@ -41,13 +41,13 @@ export const CitationDrawer: React.FC<CitationDrawerProps> = ({
       subtitle={`Verified reference extracted from ${citation.citationLabel}`}
       maxWidth="lg"
     >
-      <div className="space-y-4 text-xs text-zinc-300">
+      <div className="space-y-4 text-xs text-[#202735]">
         {/* Source Paper Title */}
-        <div className="p-3.5 bg-zinc-950/70 rounded-xl border border-zinc-800">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-accent-400 font-semibold block mb-1">
+        <div className="p-3.5 bg-[#F5F6F8] rounded-xl border border-[#E3E7ED]">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#35415A] font-semibold block mb-1">
             Source Scientific Paper
           </span>
-          <h4 className="text-sm font-semibold text-zinc-100 leading-snug">
+          <h4 className="text-sm font-semibold text-[#202735] leading-snug">
             {citation.paperTitle}
           </h4>
           <div className="mt-2.5 flex items-center gap-2">
@@ -66,26 +66,26 @@ export const CitationDrawer: React.FC<CitationDrawerProps> = ({
         {/* Verbatim Excerpt */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5 font-mono text-[11px]">
-              <Quote className="w-3.5 h-3.5 text-accent-400" />
+            <span className="text-xs font-semibold text-[#202735] uppercase tracking-wider flex items-center gap-1.5 font-mono text-[11px]">
+              <Quote className="w-3.5 h-3.5 text-[#35415A]" />
               Verbatim Passage in PDF
             </span>
             <button
               onClick={handleCopyExcerpt}
-              className="text-[11px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
+              className="text-[11px] text-[#737D8C] hover:text-[#202735] flex items-center gap-1 transition-colors cursor-pointer"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-[#3E6B47]" /> : <Copy className="w-3 h-3" />}
               <span>{copied ? 'Copied' : 'Copy Passage'}</span>
             </button>
           </div>
-          <div className="p-4 bg-zinc-950/50 rounded-lg border border-zinc-800 text-zinc-200 leading-relaxed font-sans italic border-l-2 border-l-accent-500">
-            "{citation.excerpt}"
+          <div className="p-4 bg-[#F5F6F8] rounded-lg border border-[#E3E7ED] text-[#202735] leading-relaxed font-sans italic border-l-2 border-l-[#B6D894]">
+            &ldquo;{citation.excerpt}&rdquo;
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
-          <span className="text-[11px] text-zinc-400 font-mono">
+        <div className="pt-3 border-t border-[#E3E7ED] flex items-center justify-between">
+          <span className="text-[11px] text-[#737D8C] font-mono">
             Direct passage attribution guaranteed
           </span>
           <div className="flex items-center gap-2">
