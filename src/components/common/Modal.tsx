@@ -8,7 +8,7 @@ interface ModalProps {
   title?: string;
   subtitle?: string;
   children: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -17,7 +17,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   children,
-  maxWidth = '2xl'
+  maxWidth = '2xl',
 }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -41,48 +41,45 @@ export const Modal: React.FC<ModalProps> = ({
     lg: 'max-w-lg',
     xl: 'max-w-xl',
     '2xl': 'max-w-2xl',
-    '4xl': 'max-w-4xl'
+    '4xl': 'max-w-4xl',
+    '5xl': 'max-w-5xl',
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#202735]/45 backdrop-blur-xs pp-fade-in"
         onClick={onClose}
       />
 
-      {/* Modal Dialog */}
       <div
         className={cn(
-          'relative w-full z-10 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200',
+          'relative w-full z-10 bg-white border border-[#E3E7ED] rounded-xl shadow-elevated overflow-hidden flex flex-col max-h-[90vh] pp-modal-in',
           maxWidthStyles[maxWidth]
         )}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-zinc-800/80">
-          <div>
+        <div className="flex items-start justify-between px-6 py-4 border-b border-[#E3E7ED] bg-[#F5F6F8]/60">
+          <div className="min-w-0 pr-4">
             {title && (
-              <h3 className="text-base font-semibold text-zinc-100 tracking-tight">
+              <h3 className="text-base font-semibold text-[#202735] tracking-tight">
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-[#737D8C] mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-200 p-1 rounded-md hover:bg-zinc-800 transition-colors"
+            aria-label="Close modal"
+            className="text-[#737D8C] hover:text-[#202735] p-1.5 rounded-lg hover:bg-[#E3E7ED]/60 transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 overflow-y-auto custom-scrollbar flex-1">
-          {children}
-        </div>
+        <div className="p-6 overflow-y-auto flex-1 text-[#202735]">{children}</div>
       </div>
     </div>
   );

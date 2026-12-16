@@ -23,7 +23,8 @@ _STOP = set(
     accuracy performance evaluation metric metrics model models main key overall way any some more most their its our
     compare comparison differences difference similarities research gap gaps question questions
     selected simple simply plain plainly terms words briefly detail detailed step steps easy easily understand understanding
-    help helps explain explained overview summary""".split()
+    help helps explain explained overview summary objective objectives goal goals aim aims algorithm algorithms
+    implemented implement reach reached meaning definition technical term uploaded""".split()
 )
 
 LEXICAL_COVERAGE_MIN = 0.5  # strictly more than half of the topic terms must appear in the papers

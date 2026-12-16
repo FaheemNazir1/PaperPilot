@@ -66,6 +66,8 @@ backend/_trace_test.py
 # Uploaded documents & temporary research files
 backend/storage/uploads/*
 !backend/storage/uploads/.gitkeep
+backend/storage/guest/
+**/.guest_secret
 uploads/
 *.pdf
 test_sample.pdf

@@ -23,7 +23,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const showToast = useCallback(
-    (message: string, type: ToastType = 'success', duration = 3200) => {
+    (message: string, type: ToastType = 'success', duration = 3400) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
       setToasts((prev) => [...prev, { id, message, type }]);
 
@@ -37,36 +37,36 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const getIcon = (type: ToastType) => {
     switch (type) {
       case 'success':
-        return <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />;
+        return <CheckCircle2 className="w-4 h-4 text-[#3E6B47] shrink-0" />;
       case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />;
+        return <AlertTriangle className="w-4 h-4 text-[#9C7228] shrink-0" />;
       case 'error':
-        return <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />;
+        return <AlertCircle className="w-4 h-4 text-[#B34852] shrink-0" />;
       default:
-        return <Info className="w-4 h-4 text-accent-400 shrink-0" />;
+        return <Info className="w-4 h-4 text-[#35415A] shrink-0" />;
     }
   };
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toast Container */}
       <div
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 bg-zinc-900/95 border border-zinc-750/90 text-zinc-100 rounded-lg shadow-xl backdrop-blur-md text-xs animate-in slide-in-from-bottom-2 fade-in duration-150"
+            className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#E3E7ED] text-[#202735] rounded-lg shadow-elevated text-xs pp-page-enter"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               {getIcon(toast.type)}
               <span className="truncate leading-snug font-medium">{toast.message}</span>
             </div>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-zinc-500 hover:text-zinc-300 p-0.5 rounded transition-colors"
+              className="text-[#737D8C] hover:text-[#202735] p-0.5 rounded transition-colors"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />

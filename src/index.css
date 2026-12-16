@@ -4,25 +4,43 @@
 
 @layer base {
   :root {
-    --bg-primary: #09090b;
-    --bg-secondary: #121215;
-    --bg-tertiary: #18181b;
-    --border-subtle: #27272a;
-    --text-primary: #f4f4f5;
-    --text-muted: #a1a1aa;
+    --bg-workspace: #F5F6F8;
+    --surface: #FFFFFF;
+    --surface-subtle: #EEF0F4;
+
+    --navy: #202735;
+    --slate-blue: #35415A;
+    --fresh-sage: #B6D894;
+    --fresh-sage-hover: #A6CD80;
+    --pale-lime: #E0F8C7;
+
+    --text-primary: #202735;
+    --text-secondary: #35415A;
+    --text-muted: #737D8C;
+    --border-subtle: #E3E7ED;
+    --border-strong: #CBD2DC;
+
+    --success: #3E6B47;
+    --warning: #9C7228;
+    --danger: #B34852;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
-    background-color: var(--bg-primary);
+    background-color: var(--bg-workspace);
     color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.55;
   }
 }
 
-/* Academic and minimal custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -30,10 +48,84 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #CBD2DC;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #9BA5B4;
+}
+
+@keyframes pp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pp-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pp-page-enter {
+  animation: pp-fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pp-fade-in {
+  animation: pp-fade-in 160ms ease-out both;
+}
+
+.pp-modal-in {
+  animation: pp-modal-in 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #202735 !important;
+  }
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
 }

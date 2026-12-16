@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { api } from '../lib/api';
+import { api, clearApiCache } from '../lib/api';
 import { Paper } from '../types';
 import { useAuth } from './AuthContext';
 
@@ -37,7 +37,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setStatus((prev) => (prev === 'ready' ? 'ready' : 'loading'));
     setError(null);
     try {
-      const list = await api.getPapers(false);
+      const list = await api.getPapers(false, true);
       if (id !== requestId.current) return; // a newer request (or a user switch) superseded this one
       setPapers(list.filter((p) => !p.is_demo));
       setStatus('ready');
@@ -49,8 +49,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [uid]);
 
   useEffect(() => {
-    // Drop the previous user's data immediately, then load the new user's.
+    // Drop the previous user's data and client cache immediately, then load the new user's.
     requestId.current++;
+    clearApiCache();
     setPapers([]);
     setError(null);
     setStatus('loading');

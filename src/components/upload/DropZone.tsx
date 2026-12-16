@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { FileText, Upload } from 'lucide-react';
+import { SUPPORTED_ACCEPT } from '../../lib/documents';
 import { cn } from '../../lib/utils';
 import { Button } from '../common/Button';
 
@@ -27,7 +28,6 @@ export const DropZone: React.FC<DropZoneProps> = ({ onFilesSelected, maxSizeMb, 
     e.preventDefault();
     setIsDragOver(false);
     if (disabled) return;
-    // Validation (type, size) happens in the page so rejected files can be reported to the user.
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       onFilesSelected(Array.from(e.dataTransfer.files));
     }
@@ -37,7 +37,7 @@ export const DropZone: React.FC<DropZoneProps> = ({ onFilesSelected, maxSizeMb, 
     if (e.target.files && e.target.files.length > 0) {
       onFilesSelected(Array.from(e.target.files));
     }
-    e.target.value = ''; // allow re-selecting the same file after removing it
+    e.target.value = '';
   };
 
   return (
@@ -46,11 +46,11 @@ export const DropZone: React.FC<DropZoneProps> = ({ onFilesSelected, maxSizeMb, 
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'relative border border-dashed rounded-xl p-6 sm:p-8 text-center transition-colors duration-200 bg-zinc-900/40',
+        'relative border-2 border-dashed rounded-xl p-8 sm:p-10 text-center transition-all duration-200 bg-white shadow-soft',
         disabled && 'opacity-60',
         isDragOver
-          ? 'border-accent-500 bg-accent-600/10'
-          : 'border-zinc-700/80 hover:border-zinc-600'
+          ? 'border-[#B6D894] bg-[#EFFCE1]/70'
+          : 'border-[#CBD2DC] hover:border-[#35415A]/50',
       )}
     >
       <input
@@ -58,24 +58,26 @@ export const DropZone: React.FC<DropZoneProps> = ({ onFilesSelected, maxSizeMb, 
         ref={fileInputRef}
         onChange={handleFileInputChange}
         multiple
-        accept=".pdf,application/pdf"
+        accept={SUPPORTED_ACCEPT}
         className="hidden"
-        aria-label="Choose PDF files to upload"
+        aria-label="Choose research documents to upload"
       />
 
-      <div className="flex flex-col items-center justify-center max-w-md mx-auto gap-3">
-        <div className="w-11 h-11 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center">
-          <FileText className="w-5 h-5 text-accent-400" aria-hidden="true" />
+      <div className="flex flex-col items-center justify-center max-w-lg mx-auto gap-3">
+        <div className="w-12 h-12 rounded-xl bg-[#E0F8C7] border border-[#B6D894] flex items-center justify-center text-[#202735]">
+          <FileText className="w-5 h-5" aria-hidden="true" />
         </div>
 
         <div>
-          <p className="text-sm font-medium text-zinc-200">Drag and drop PDF files here</p>
-          <p className="text-xs text-zinc-500 mt-1">PDF only, up to {maxSizeMb} MB each</p>
+          <p className="text-sm font-semibold text-[#202735]">Drag and drop research documents here</p>
+          <p className="text-xs text-[#737D8C] mt-1">
+            Multi-file upload · PDF, DOCX, DOC, TXT, MD, PPTX, XLSX &amp; CSV · up to {maxSizeMb} MB each
+          </p>
         </div>
 
         <Button
           type="button"
-          variant="secondary"
+          variant="primary"
           size="sm"
           disabled={disabled}
           leftIcon={<Upload className="w-3.5 h-3.5" />}

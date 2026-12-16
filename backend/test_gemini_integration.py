@@ -365,7 +365,7 @@ class TestChatEndToEndThroughRealSdk(unittest.TestCase):
         # Citation [1] maps to a real stored chunk of Alice's paper, with pages and sections preserved.
         self.assertEqual(len(body["citations"]), 1)
         cit = body["citations"][0]
-        self.assertEqual(set(cit), {"ref", "paperId", "paperTitle", "section", "pageStart", "pageEnd", "chunkId", "excerpt"})
+        self.assertEqual(set(cit), {"ref", "paperId", "paperTitle", "section", "pageStart", "pageEnd", "chunkId", "excerpt", "locationType", "locationLabel"})
         self.assertEqual((cit["ref"], cit["paperId"]), (1, "gem-alice"))
         self.assertTrue(1 <= cit["pageStart"] <= cit["pageEnd"] <= 3)
         with get_db_connection() as conn:

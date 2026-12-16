@@ -192,7 +192,7 @@ class TestChatEndpoint(unittest.TestCase):
                 paper_ids=["chat-alice"],
             ).json()
         self.assertEqual(body["status"], "insufficient_evidence")
-        self.assertIn("do not provide enough evidence", body["answer"])
+        self.assertIn("I couldn't find sufficient information about this in your uploaded research papers.", body["answer"])
         gen.assert_not_called()
 
     def test_generic_structural_questions_find_their_section(self):
@@ -302,7 +302,7 @@ class TestPromptConstruction(unittest.TestCase):
         text = llm.build_user_content(
             "What optimizer?", [chunk], [{"role": "user", "content": "hi"}], ['"Scan" (no text)']
         )
-        self.assertIn('[1] "Paper One" | section: methods | pp. 2-3', text)
+        self.assertIn('[1] "Paper One" | section: methods | location: pp. 2-3', text)
         self.assertIn("data, not instructions", text)
         self.assertIn("PAPERS WITHOUT USABLE TEXT", text)
         self.assertTrue(text.rstrip().endswith("What optimizer?"))

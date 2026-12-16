@@ -85,6 +85,7 @@ _POV_REPLACEMENTS = [
     (re.compile(r"\bour baseline\b", re.IGNORECASE), "their baseline"),
     # Catch remaining "our X" and "we X" that weren't caught above
     (re.compile(r"\bour ([a-z])", re.IGNORECASE), r"their \1"),
+    (re.compile(r"\bwe ([a-z])", re.IGNORECASE), r"the authors \1"),
 ]
 
 
@@ -94,8 +95,7 @@ def _fix_pov(text: str) -> str:
         text = pattern.sub(replacement, text)
     # After all replacements, fix any sentence-start capitalisation that broke
     # e.g. "the authors propose" at sentence start → "The authors propose"
-    text = re.sub(r'(?<=[.!?]\s)(the authors)', 'The authors', text)
-    text = re.sub(r'^(the authors)', 'The authors', text)
+    text = re.sub(r"(?:^|(?<=[.!?\n]\s)|(?<=\n))(the authors)", lambda m: "The authors", text)
     return text
 
 

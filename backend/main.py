@@ -11,11 +11,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Any, Dict, Optional
 from fastapi import Depends
 from backend.auth.firebase_auth import get_optional_current_user
-from backend.db.database import get_db_connection, get_user_stats, init_db, seed_default_papers
+from backend.db.database import fail_interrupted_jobs, get_db_connection, get_user_stats, init_db, seed_default_papers
+from backend.routers.admin import router as admin_router
 from backend.routers.auth import router as auth_router
 from backend.routers.chat import router as chat_router
+from backend.routers.guest import router as guest_router
 from backend.routers.papers import router as papers_router
 from backend.routers.review import router as review_router
+from backend.routers.studio import router as studio_router
 
 
 @asynccontextmanager
@@ -23,10 +26,21 @@ async def lifespan(app: FastAPI):
     # Initialize SQLite schema and seed mock papers if fresh
     init_db()
     seed_default_papers()
+    interrupted = fail_interrupted_jobs()
+    if interrupted:
+        print(f"Recovered {interrupted} interrupted background job(s) to failed state.", flush=True)
     # Config summary for the terminal; never includes the key itself.
-    from backend.chat import llm
+    from backend.chat import embeddings, llm
 
     print(f"Research Mentor: Gemini key {'present' if llm.is_configured() else 'MISSING'}, model {llm.model_name()}", flush=True)
+
+    # Pre-load local MiniLM embeddings in background so the first Research Mentor query is fast
+    # without delaying API boot (skipped during unit tests via PAPERPILOT_SKIP_WARMUP or PYTEST_CURRENT_TEST).
+    if not os.getenv("PYTEST_CURRENT_TEST") and not os.getenv("PAPERPILOT_SKIP_WARMUP"):
+        import threading
+
+        threading.Thread(target=embeddings.warmup, daemon=True, name="minilm-warmup").start()
+
     yield
 
 
@@ -52,16 +66,19 @@ app.add_middleware(
 
 # Register routers
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(guest_router, prefix="/api/v1")
 app.include_router(papers_router, prefix="/api/v1")
 app.include_router(review_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
+app.include_router(studio_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
 
 
 @app.get("/api/health")
 def health_check(deep: bool = False):
     # Public, so it carries only booleans and the embedding backend's name: never keys, model names or paths.
     from backend.chat import embeddings, llm
-    from backend.services import summarizer
+    from backend.services import llm_service, summarizer
 
     mentor_flags = {
         "geminiKeyConfigured": llm.is_configured(),
@@ -81,6 +98,11 @@ def health_check(deep: bool = False):
         "version": "1.0.0",
         "features": {
             "researchMentor": mentor_flags,
+            "qwenEngine": {
+                "modelAvailable": llm_service.is_model_available(),
+                "modelLoaded": llm_service.is_model_loaded(),
+                "adapterConfigured": llm_service.LORA_PATH.is_dir(),
+            },
             "summarizer": {"modelInstalled": summarizer.is_configured()},
             "persistentStorage": bool(os.getenv("PAPERPILOT_DATA_DIR", "").strip()),
             "corsRestricted": _cors_origins != ["*"],

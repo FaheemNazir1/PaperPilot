@@ -63,17 +63,17 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
   };
 
   return (
-    <Card className="p-6 bg-zinc-900/60 border border-zinc-800/80">
-      <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80 mb-5">
+    <Card className="p-6">
+      <div className="flex items-center justify-between pb-4 border-b border-[#E3E7ED] mb-5">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-accent-600/20 text-accent-400 border border-accent-500/30">
+          <div className="p-1.5 rounded-lg bg-[#E0F8C7] text-[#202735] border border-[#B6D894]">
             <Sliders className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-100">
-              Review Configuration & Scope
+            <h3 className="text-sm font-semibold text-[#202735]">
+              Review Configuration &amp; Scope
             </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#737D8C]">
               Configure parameters for automated multi-paper synthesis
             </p>
           </div>
@@ -85,20 +85,20 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
       </div>
 
       {/* Synthesis Step Pipeline */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pb-4 mb-4 border-b border-zinc-800/60 text-center font-mono text-[10px]">
-        <div className="p-1.5 rounded bg-zinc-950 border border-zinc-850 text-accent-400 font-semibold">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pb-4 mb-4 border-b border-[#E3E7ED] text-center font-mono text-[10px]">
+        <div className="p-1.5 rounded bg-[#F5F6F8] border border-[#E3E7ED] text-[#35415A] font-semibold">
           1. Select Papers
         </div>
-        <div className="p-1.5 rounded bg-zinc-950 border border-zinc-850 text-accent-400 font-semibold">
+        <div className="p-1.5 rounded bg-[#F5F6F8] border border-[#E3E7ED] text-[#35415A] font-semibold">
           2. Choose Topic
         </div>
-        <div className="p-1.5 rounded bg-zinc-950 border border-zinc-850 text-accent-400 font-semibold">
+        <div className="p-1.5 rounded bg-[#F5F6F8] border border-[#E3E7ED] text-[#35415A] font-semibold">
           3. Review Style
         </div>
-        <div className="p-1.5 rounded bg-zinc-950 border border-zinc-850 text-accent-400 font-semibold">
+        <div className="p-1.5 rounded bg-[#F5F6F8] border border-[#E3E7ED] text-[#35415A] font-semibold">
           4. Select Focus
         </div>
-        <div className="p-1.5 rounded bg-accent-600/20 border border-accent-500/40 text-accent-300 font-semibold col-span-2 sm:col-span-1">
+        <div className="p-1.5 rounded bg-[#E0F8C7] border border-[#B6D894] text-[#202735] font-semibold col-span-2 sm:col-span-1">
           5. Generate Review
         </div>
       </div>
@@ -106,14 +106,14 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
       <div className="space-y-4">
         {/* Research Topic Input */}
         <div>
-          <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+          <label className="block text-xs font-semibold text-[#202735] uppercase tracking-wider mb-1.5">
             Research Topic or Question
           </label>
           <input
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full bg-zinc-950/80 border border-zinc-800 rounded-lg px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-accent-500/50 focus:border-accent-500/50 font-sans"
+            className="w-full bg-[#F5F6F8] border border-[#E3E7ED] rounded-lg px-3.5 py-2 text-xs text-[#202735] placeholder-[#737D8C] focus:outline-none focus:ring-2 focus:ring-[#B6D894] font-sans"
             placeholder="e.g. Multimodal Deep Learning for Climate & Environmental Modeling"
           />
         </div>
@@ -122,8 +122,8 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Citation / Review Style */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-              Citation & Publishing Style
+            <label className="block text-xs font-semibold text-[#202735] uppercase tracking-wider mb-1.5">
+              Citation &amp; Publishing Style
             </label>
             <div className="flex flex-wrap gap-1.5">
               {styleOptions.map((style) => (
@@ -131,10 +131,10 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
                   key={style}
                   type="button"
                   onClick={() => setSelectedStyle(style)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     selectedStyle === style
-                      ? 'bg-zinc-100 text-zinc-900 font-semibold shadow-xs'
-                      : 'bg-zinc-800/60 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700/50'
+                      ? 'bg-[#202735] text-white font-semibold shadow-soft'
+                      : 'bg-[#F5F6F8] text-[#737D8C] hover:text-[#202735] border border-[#E3E7ED]'
                   }`}
                 >
                   {style}
@@ -145,8 +145,8 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
 
           {/* Review Length */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-              Synthesis Depth & Length
+            <label className="block text-xs font-semibold text-[#202735] uppercase tracking-wider mb-1.5">
+              Synthesis Depth &amp; Length
             </label>
             <div className="flex flex-wrap gap-1.5">
               {lengthOptions.map((item) => (
@@ -155,10 +155,10 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
                   type="button"
                   onClick={() => setSelectedLength(item.label)}
                   title={item.desc}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     selectedLength === item.label
-                      ? 'bg-zinc-100 text-zinc-900 font-semibold shadow-xs'
-                      : 'bg-zinc-800/60 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700/50'
+                      ? 'bg-[#202735] text-white font-semibold shadow-soft'
+                      : 'bg-[#F5F6F8] text-[#737D8C] hover:text-[#202735] border border-[#E3E7ED]'
                   }`}
                 >
                   {item.label}
@@ -170,7 +170,7 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
 
         {/* Focus Areas Multi-select Chips */}
         <div>
-          <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+          <label className="block text-xs font-semibold text-[#202735] uppercase tracking-wider mb-1.5">
             Key Focus Areas
           </label>
           <div className="flex flex-wrap gap-2">
@@ -181,13 +181,13 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
                   key={area}
                   type="button"
                   onClick={() => toggleFocusArea(area)}
-                  className={`px-2.5 py-1 rounded-md text-xs transition-colors flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
                     selected
-                      ? 'bg-accent-600/20 text-accent-300 border border-accent-500/40 font-medium'
-                      : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-300'
+                      ? 'bg-[#E0F8C7] text-[#202735] border border-[#B6D894] font-medium'
+                      : 'bg-white text-[#737D8C] border border-[#E3E7ED] hover:border-[#35415A]/40 hover:text-[#202735]'
                   }`}
                 >
-                  {selected && <Check className="w-3 h-3 text-accent-400" />}
+                  {selected && <Check className="w-3 h-3 text-[#202735]" />}
                   <span>{area}</span>
                 </button>
               );
@@ -196,9 +196,9 @@ export const ReviewSetupPanel: React.FC<ReviewSetupPanelProps> = ({
         </div>
 
         {/* Primary CTA Button */}
-        <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
-          <span className="text-[11px] text-zinc-500 font-mono">
-            Grounding across 12 indexed full-text papers
+        <div className="pt-3 border-t border-[#E3E7ED] flex items-center justify-between">
+          <span className="text-[11px] text-[#737D8C] font-mono">
+            Grounding across indexed full-text papers
           </span>
           <Button
             variant="primary"
